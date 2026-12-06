@@ -97,5 +97,16 @@ class BuildTests(unittest.TestCase):
                 self.assertLessEqual(left + width, 1273)
 
 
+    def test_package_uses_own_app_code(self):
+        # Max saves patches with creator 'max2'; the app must never claim it.
+        spec = importlib.util.spec_from_file_location('package_handoff', ROOT / 'package_handoff.py')
+        package = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(package)
+        self.assertEqual(len(package.APP_CODE.encode('mac_roman')), 4)
+        self.assertNotEqual(package.APP_CODE.lower(), 'max2')
+        source = (ROOT / 'package_handoff.py').read_text()
+        self.assertIn("info['CFBundleSignature'] = APP_CODE", source)
+        self.assertIn("pkginfo.write_bytes(kind + APP_CODE", source)
+
 if __name__ == '__main__':
     unittest.main()

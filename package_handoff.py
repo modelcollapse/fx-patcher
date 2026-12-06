@@ -16,6 +16,8 @@ import tempfile
 import build_handoff as build
 from mxf import Collective
 
+APP_CODE = 'FXPt'  # never 'max2': see the Info.plist note below
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -70,6 +72,13 @@ def package(baseline: Path, destination: Path, native_collective: Path | None = 
         info['CFBundleVersion'] = build.VERSION
         info.pop('CFBundleDocumentTypes', None)
         info.pop('CFBundleURLTypes', None)
+        # Own creator code. Max tags the patches it saves with creator 'max2';
+        # a standalone that also declares 'max2' can be handed those patches
+        # by LaunchServices, so new patches open in FX Patcher instead of Max.
+        info['CFBundleSignature'] = APP_CODE
+        pkginfo = candidate / 'Contents/PkgInfo'
+        kind = pkginfo.read_bytes()[:4] if pkginfo.exists() else b'APPL'
+        pkginfo.write_bytes(kind + APP_CODE.encode('mac_roman'))
         with (candidate / 'Contents/Info.plist').open('wb') as file:
             plistlib.dump(info, file, sort_keys=False)
         subprocess.run([sys.executable, str(ROOT / 'scripts/set_max_preferences.py'),
@@ -89,7 +98,7 @@ def package(baseline: Path, destination: Path, native_collective: Path | None = 
             subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(destination)], check=True)
         report = {'version': build.VERSION, 'baseline': str(baseline), 'candidate': str(destination),
                   'signedAdHoc': sign, 'scenesCopiedFromCanonical': False,
-                  'preferences': 'FXPatcher', 'preferencesMigrated': False, **preservation}
+                  'preferences': 'FXPatcher', 'preferencesMigrated': False, 'appCode': APP_CODE, **preservation}
         (destination.parent / (destination.stem + '-build.json')).write_text(json.dumps(report, indent=2) + '\n')
         return report
     finally:

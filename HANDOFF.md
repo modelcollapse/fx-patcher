@@ -95,3 +95,8 @@ standalone resource STR#4013. Mixed live FieldKit/MaxLooper preferences are not
 migrated; first launch uses fresh preferences with Audio off. Finder document
 types and URL handlers are removed from the new bundle, and packaging does not
 change global LaunchServices preferences.
+
+The bundle also declares its own creator code, **FXPt** (`CFBundleSignature`
+and `PkgInfo`). Max saves patches with creator `max2`, and a standalone that
+keeps Max's `max2` signature can be chosen by LaunchServices to open them, so
+new patches opened in FX Patcher instead of Max 9.
